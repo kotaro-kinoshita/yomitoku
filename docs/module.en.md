@@ -172,6 +172,7 @@ The following parameters can be set for the model:
 | `repetition_stop` | `bool` | (Text recognition only) Whether to detect and stop loops of repeated characters or strings. If omitted, the model config value (default: `True`) is used. |
 | `rec_orientation_fallback` | `bool` | (Text recognition only) Whether to re-recognize low-confidence lines rotated by 180 degrees. If omitted, the model config value (default: `False`) is used. |
 | `rec_orientation_fallback_thresh` | `float` | (Text recognition only) The confidence threshold for triggering the orientation fallback. If omitted, the model config value (default: `0.75`) is used. |
+| `mps_split_decode` | `bool` | (Text recognition only) Opt-in mode for Apple Silicon MPS (`device="mps"` with PyTorch inference, default: `False`). When `True`, runs the image encoder on MPS under `float16` autocast and runs autoregressive decoding on the CPU in `float32`. Ignored on non-MPS devices or with `infer_onnx=True`. |
 
 ### Supported Model Names (`model_name`)
 

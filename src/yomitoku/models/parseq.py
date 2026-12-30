@@ -82,6 +82,10 @@ class PARSeq(nn.Module, PyTorchModelHubMixin):
         nn.init.trunc_normal_(self.pos_queries, std=0.02)
 
         self.export_onnx = False
+        # Opt-in Apple Silicon MPS split (set by TextRecognizer): run the
+        # encoder on MPS under fp16 autocast and return fp32 memory on the
+        # decoder's device.
+        self.mps_split_decode = False
 
         # Decode-time repetition early-stop. When the AR decoder enters a
         # degenerate loop (a period-p token unit repeated many times, the
@@ -98,6 +102,10 @@ class PARSeq(nn.Module, PyTorchModelHubMixin):
     @property
     def _device(self) -> torch.device:
         return next(self.head.parameters(recurse=False)).device
+
+    @property
+    def _encoder_device(self) -> torch.device:
+        return next(self.encoder.parameters()).device
 
     @torch.jit.ignore
     def no_weight_decay(self):
@@ -135,7 +143,19 @@ class PARSeq(nn.Module, PyTorchModelHubMixin):
         return None
 
     def encode(self, img: torch.Tensor):
-        return self.encoder(img)
+        if not self.mps_split_decode or self.export_onnx:
+            return self.encoder(img)
+        encoder_device = self._encoder_device
+        if encoder_device.type != "mps":
+            return self.encoder(img)
+        if img.device != encoder_device:
+            img = img.to(encoder_device)
+        with torch.autocast("mps", dtype=torch.float16):
+            memory = self.encoder(img)
+        decoder_device = self._device
+        if memory.device != decoder_device or memory.dtype != torch.float32:
+            memory = memory.to(device=decoder_device, dtype=torch.float32)
+        return memory
 
     def decode(
         self,

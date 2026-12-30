@@ -171,6 +171,7 @@ Config を与えることで、より細かい振る舞いを調整できます�
 | `repetition_stop` | `bool` | （テキスト認識のみ）同じ文字・文字列が繰り返されるループを検出して打ち切るかどうかを指定します。未指定の場合はモデルconfigの値（既定: `True`）に従います。 |
 | `rec_orientation_fallback` | `bool` | （テキスト認識のみ）信頼度が低い行を180度回転して再認識するかどうかを指定します。未指定の場合はモデルconfigの値（既定: `False`）に従います。 |
 | `rec_orientation_fallback_thresh` | `float` | （テキスト認識のみ）認識方向フォールバックを実行する信頼度の閾値です。未指定の場合はモデルconfigの値（既定: `0.75`）に従います。 |
+| `mps_split_decode` | `bool` | （テキスト認識のみ）Apple Silicon の MPS（`device="mps"`、PyTorch 推論）向けのオプトイン設定（既定: `False`）。`True` にすると画像エンコーダを MPS 上で `float16` の autocast で実行し、自己回帰デコードを CPU 上で `float32` で実行します。MPS 以外のデバイスや `infer_onnx=True` の場合は無視されます。 |
 
 ### サポートされるモデル名(`model_name`)
 
