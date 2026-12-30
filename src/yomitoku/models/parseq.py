@@ -103,10 +103,6 @@ class PARSeq(nn.Module, PyTorchModelHubMixin):
     def _device(self) -> torch.device:
         return next(self.head.parameters(recurse=False)).device
 
-    @property
-    def _encoder_device(self) -> torch.device:
-        return next(self.encoder.parameters()).device
-
     @torch.jit.ignore
     def no_weight_decay(self):
         param_names = {"text_embed.embedding.weight", "pos_queries"}
@@ -145,17 +141,12 @@ class PARSeq(nn.Module, PyTorchModelHubMixin):
     def encode(self, img: torch.Tensor):
         if not self.mps_split_decode or self.export_onnx:
             return self.encoder(img)
-        encoder_device = self._encoder_device
+        encoder_device = next(self.encoder.parameters()).device
         if encoder_device.type != "mps":
             return self.encoder(img)
-        if img.device != encoder_device:
-            img = img.to(encoder_device)
         with torch.autocast("mps", dtype=torch.float16):
-            memory = self.encoder(img)
-        decoder_device = self._device
-        if memory.device != decoder_device or memory.dtype != torch.float32:
-            memory = memory.to(device=decoder_device, dtype=torch.float32)
-        return memory
+            memory = self.encoder(img.to(encoder_device))
+        return memory.to(device=self._device, dtype=torch.float32)
 
     def decode(
         self,

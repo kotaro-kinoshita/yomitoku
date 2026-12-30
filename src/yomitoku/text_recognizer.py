@@ -1,3 +1,4 @@
+import logging
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -22,7 +23,6 @@ from .data.dataset import ParseqDataset
 from .data.functions import resize_with_padding
 from .models import PARSeq
 from .postprocessor import ParseqTokenizer as Tokenizer
-from .utils.logger import set_logger
 from .utils.misc import load_char_replace_table, load_charset
 from .utils.visualizer import rec_visualizer
 
@@ -32,7 +32,7 @@ from .schemas import TextRecognizerSchema
 import onnx
 import onnxruntime
 
-logger = set_logger(__name__, "INFO")
+logger = logging.getLogger(__name__)
 
 
 class TextRecognizerModelCatalog(BaseModelCatalog):
