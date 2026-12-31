@@ -200,7 +200,9 @@ ocr.recognizer.log_config()             # OCR の場合
 - `encoder.*` / `decoder.*`（ネットワーク構造）
 - `hf_hub_repo`（重みの取得先）
 
-このほか、`TextRecognizer` の引数でのみ指定できる項目として、`num_parallel_batches`（並列に推論するバッチ数）と `source_downscale`（切り出し前に高解像度の画像を縮小するかどうか）があります。
+このほか、`TextRecognizer` の引数でのみ指定できる項目として、`num_parallel_batches`（並列に推論するバッチ数）、`source_downscale`（切り出し前に高解像度の画像を縮小するかどうか）、`mps_split_decode` があります。
+
+`mps_split_decode`（既定: `False`）は Apple Silicon の MPS（`device="mps"`、PyTorch 推論）向けのオプトイン設定です。`True` にすると、画像エンコーダを MPS 上で `float16` の autocast で実行し、1 文字ずつのデコードを CPU 上で `float32` で実行します。MPS 以外のデバイスや `infer_onnx=True` の場合は無視されます。
 
 ## Layout Parser / Table Structure Recognizer / Table Cell Parser
 

@@ -200,7 +200,9 @@ The following items must match the pretrained weights and cannot be changed. Cha
 - `encoder.*` / `decoder.*` (network architecture)
 - `hf_hub_repo` (where the weights are downloaded from)
 
-In addition, `num_parallel_batches` (the number of batches inferred in parallel) and `source_downscale` (whether to shrink high-resolution images before cropping) can be set only as `TextRecognizer` arguments.
+In addition, `num_parallel_batches` (the number of batches inferred in parallel), `source_downscale` (whether to shrink high-resolution images before cropping), and `mps_split_decode` can be set only as `TextRecognizer` arguments.
+
+`mps_split_decode` (default: `False`) is an opt-in mode for Apple Silicon MPS (`device="mps"` with PyTorch inference). When set to `True`, the image encoder runs on MPS under `float16` autocast while character-by-character decoding runs on the CPU in `float32`. It is ignored on non-MPS devices and with `infer_onnx=True`.
 
 ## Layout Parser / Table Structure Recognizer / Table Cell Parser
 

@@ -1,3 +1,4 @@
+import logging
 import numpy as np
 import torch
 import torch.nn.functional as F
@@ -30,6 +31,8 @@ from .schemas import TextRecognizerSchema
 
 import onnx
 import onnxruntime
+
+logger = logging.getLogger(__name__)
 
 
 class TextRecognizerModelCatalog(BaseModelCatalog):
@@ -75,6 +78,7 @@ class TextRecognizer(BaseModule):
         repetition_stop=None,
         num_parallel_batches=1,
         source_downscale=False,
+        mps_split_decode=False,
     ):
         super().__init__()
         self.load_model(
@@ -132,6 +136,21 @@ class TextRecognizer(BaseModule):
         # bounded by the smallest detected text height (the recognizer works
         # on 32px-tall crops, so extra source resolution is never used).
         self.source_downscale = source_downscale
+        if not isinstance(mps_split_decode, bool):
+            raise TypeError(
+                f"mps_split_decode must be a bool, got {type(mps_split_decode).__name__}"
+            )
+        # Opt-in Apple Silicon MPS split: run the ViT encoder on MPS under
+        # fp16 autocast and keep autoregressive decoding on CPU in fp32.
+        # Only active for PyTorch inference on MPS.
+        self.mps_split_decode = (
+            mps_split_decode and self.device.type == "mps" and not infer_onnx
+        )
+        if mps_split_decode and not self.mps_split_decode:
+            logger.warning(
+                "mps_split_decode is only supported for PyTorch inference on MPS; "
+                "ignoring."
+            )
 
         if infer_onnx:
             name = self._cfg.hf_hub_repo.split("/")[-1]
@@ -150,7 +169,15 @@ class TextRecognizer(BaseModule):
                 self.sess = onnxruntime.InferenceSession(model.SerializeToString())
 
         if self.model is not None:
-            self.model.to(self.device)
+            self.model.mps_split_decode = self.mps_split_decode
+            if self.mps_split_decode:
+                # Keep the autoregressive decoder on CPU in fp32 and move only
+                # the ViT encoder to MPS; PARSeq.encode handles the fp16 autocast
+                # and CPU hand-off.
+                self.model.to("cpu")
+                self.model.encoder.to(self.device)
+            else:
+                self.model.to(self.device)
 
     def preprocess(self, img, polygons):
         if polygons is None:
